@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Salat Together · Saida</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0c1716">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0c1716; --bg2:#122320; --card:#16302c; --card2:#1c3b36; --line:#2a4b45;
+  --text:#eef5f2; --mute:#9bb5ae; --gold:#e4b869; --teal:#4fd1b0; --red:#ff7a6b;
+}
+*{box-sizing:border-box;margin:0}
+html,body{background:var(--bg);color:var(--text);font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+body{min-height:100vh;background:
+  radial-gradient(900px 500px at 80% -10%,#1d4a42 0,transparent 60%),
+  radial-gradient(700px 400px at -10% 30%,#173a35 0,transparent 55%),var(--bg);}
+.wrap{max-width:560px;margin:0 auto;padding:20px 16px 60px}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+h1{font-family:Fraunces,serif;font-size:22px;font-weight:700;letter-spacing:.2px}
+.sub{color:var(--mute);font-size:13px;margin-top:2px}
+.me{background:var(--card);border:1px solid var(--line);color:var(--text);padding:8px 12px;border-radius:999px;font-size:13px;cursor:pointer}
+.hero{background:linear-gradient(160deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:24px;padding:24px 22px;text-align:center;position:relative;overflow:hidden}
+.hero:after{content:"";position:absolute;inset:auto -40px -60px auto;width:180px;height:180px;border-radius:50%;border:1px solid #ffffff10;box-shadow:0 0 0 30px #ffffff05,0 0 0 60px #ffffff04}
+.lbl{font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--gold)}
+.next{font-family:Fraunces,serif;font-size:44px;font-weight:700;margin:6px 0 0}
+.nexttime{color:var(--mute);font-size:15px;margin-top:2px}
+.count{font-variant-numeric:tabular-nums;font-size:34px;font-weight:600;margin-top:14px;color:var(--teal)}
+.sec{margin:26px 0 10px;font-size:12px;letter-spacing:1.8px;text-transform:uppercase;color:var(--mute)}
+.pray{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px;margin-bottom:10px}
+.pray.now{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset}
+.pray.sun{background:transparent;border-style:dashed;opacity:.7}
+.pname{font-weight:600;font-size:16px}
+.ptime{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--mute);font-size:15px}
+.friends{display:flex;gap:4px;margin-left:6px}
+.dot{width:24px;height:24px;border-radius:50%;background:var(--teal);color:#06231c;font-size:11px;font-weight:700;display:grid;place-items:center}
+.dot.no{background:transparent;border:1px dashed var(--line);color:var(--mute)}
+.chk{width:42px;height:42px;border-radius:50%;border:2px solid var(--line);background:transparent;color:transparent;font-size:20px;cursor:pointer;flex:none;display:grid;place-items:center;transition:.15s}
+.chk:hover{border-color:var(--teal)}
+.chk.on{background:var(--teal);border-color:var(--teal);color:#06231c}
+.chk:disabled{opacity:.35;cursor:not-allowed}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #ffffff0d}
+.row:last-child{border:0}
+label.t{font-size:14px}
+select,input[type=text],input[type=range]{background:var(--bg2);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:9px 10px;font:inherit;font-size:14px}
+input[type=range]{padding:0;width:140px;accent-color:var(--teal)}
+button.btn{background:var(--teal);color:#06231c;border:0;border-radius:12px;padding:11px 16px;font-weight:600;font-size:14px;cursor:pointer}
+button.btn.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
+button.btn.small{padding:7px 12px;font-size:13px}
+.person{display:flex;align-items:center;gap:10px;padding:8px 0}
+.person .n{font-weight:600}
+.person .s{margin-left:auto;color:var(--mute);font-size:13px}
+.note{color:var(--mute);font-size:12.5px;line-height:1.5;margin-top:10px}
+.modal{position:fixed;inset:0;background:#050b0acc;backdrop-filter:blur(6px);display:none;place-items:center;padding:20px;z-index:10}
+.modal.show{display:grid}
+.box{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:26px 22px;max-width:380px;width:100%;text-align:center}
+.box h2{font-family:Fraunces,serif;font-size:26px;margin-bottom:6px}
+.box p{color:var(--mute);font-size:14px;margin-bottom:16px}
+.box input{width:100%;text-align:center;font-size:17px;margin-bottom:14px;padding:13px}
+.box .btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.ring{animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 #e4b86955}50%{box-shadow:0 0 0 22px #e4b86900}}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(120px);background:var(--gold);color:#2a1d00;padding:12px 18px;border-radius:14px;font-weight:600;font-size:14px;transition:.3s;z-index:20;max-width:90vw;text-align:center}
+.toast.show{transform:translateX(-50%) translateY(0)}
+.warn{background:#3a2a1a;border:1px solid #6a4b24;color:#f3d9ae;border-radius:14px;padding:11px 14px;font-size:13px;margin-bottom:14px;display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Salat Together</h1>
+      <div class="sub">Saida, Lebanon · <span id="today"></span></div>
+    </div>
+    <button class="me" id="meBtn">…</button>
+  </header>
+
+  <div class="warn" id="soundWarn">Tap anywhere once to enable sound. Keep this page open (even in the background) so reminders can ring.</div>
+
+  <section class="hero" id="hero">
+    <div class="lbl">Next prayer</div>
+    <div class="next" id="nextName">—</div>
+    <div class="nexttime" id="nextTime"></div>
+    <div class="count" id="count">--:--:--</div>
+  </section>
+
+  <div class="sec">Today</div>
+  <div id="list"></div>
+
+  <div class="sec">Friends</div>
+  <div class="panel" id="friends"><div class="note" style="margin:0">Just you so far. Send the link to your friends — when they open it and enter their name, they show up here.</div></div>
+
+  <div class="sec">Reminders &amp; ringtone</div>
+  <div class="panel">
+    <div class="row"><label class="t">Ringtone</label>
+      <span style="display:flex;gap:8px"><select id="tone"></select><button class="btn small ghost" id="preview">▶</button></span></div>
+    <div class="row"><label class="t">Volume</label><input type="range" id="vol" min="0.1" max="1" step="0.05"></div>
+    <div class="row"><label class="t">Remind me before</label>
+      <select id="before"><option value="0">Off</option><option value="5">5 min</option><option value="10">10 min</option><option value="15">15 min</option><option value="20">20 min</option><option value="30">30 min</option></select></div>
+    <div class="row"><label class="t">Ring at prayer time</label>
+      <select id="atOn"><option value="1">Yes</option><option value="0">No</option></select></div>
+    <div class="row"><label class="t">Calculation</label>
+      <select id="method"><option value="sunni">Sunni (Dar al-Fatwa: 18° / 17°)</option><option value="shia">Shia / Jaafari (16° / 14°)</option></select></div>
+    <div class="row"><label class="t">Adjust all times</label>
+      <select id="adj"></select></div>
+    <div class="note">Times are calculated for Saida (33.56°N, 35.37°E). If they differ by a minute or two from your local mosque or calendar, use “Adjust all times”.</div>
+  </div>
+</div>
+
+<div class="modal" id="nameModal"><div class="box">
+  <h2>Welcome 🌙</h2>
+  <p>What's your name? Your friends will see it next to your prayers.</p>
+  <input type="text" id="nameIn" maxlength="24" placeholder="Your name" autocomplete="off">
+  <div class="btns"><button class="btn" id="nameGo">Continue</button></div>
+</div></div>
+
+<div class="modal" id="ringModal"><div class="box">
+  <div style="font-size:44px" class="ring" id="ringIcon">🔔</div>
+  <h2 id="ringTitle">Time for Dhuhr</h2>
+  <p id="ringSub">Saida · 12:05 PM</p>
+  <div class="btns">
+    <button class="btn" id="ringDone">I'm praying ✓</button>
+    <button class="btn ghost" id="ringSnooze">Snooze 5 min</button>
+    <button class="btn ghost" id="ringStop">Stop sound</button>
+  </div>
+</div></div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ---------- helpers ---------- */
+const $ = id => document.getElementById(id);
+const LAT = 33.5630, LNG = 35.3688, TZ = 'Asia/Beirut';
+const PR = [
+  {k:'fajr', n:'Fajr'}, {k:'sunrise', n:'Sunrise', skip:true}, {k:'dhuhr', n:'Dhuhr'},
+  {k:'asr', n:'Asr'}, {k:'maghrib', n:'Maghrib'}, {k:'isha', n:'Isha'}
+];
+const PRAYERS = PR.filter(p => !p.skip);
+
+const store = {
+  get(k, d){ try{ const v = localStorage.getItem('st_'+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem('st_'+k, JSON.stringify(v)); }catch(e){} }
+};
+const mem = {};  // fallback if storage unavailable
+function setting(k, d){ return k in mem ? mem[k] : store.get(k, d); }
+function setSetting(k, v){ mem[k] = v; store.set(k, v); }
+
+const fmtT = new Intl.DateTimeFormat('en-GB', {timeZone:TZ, hour:'numeric', minute:'2-digit', hour12:true});
+const fmtP = new Intl.DateTimeFormat('en-GB', {timeZone:TZ, year:'numeric', month:'numeric', day:'numeric', hour:'numeric', minute:'numeric', second:'numeric', hourCycle:'h23'});
+function bei(ms){
+  const o = {}; fmtP.formatToParts(new Date(ms)).forEach(p => o[p.type] = +p.value);
+  return o;
+}
+function dateKey(ms){ const b = bei(ms); return b.year+'-'+String(b.month).padStart(2,'0')+'-'+String(b.day).padStart(2,'0'); }
+function timeStr(ms){ return fmtT.format(new Date(ms)).replace(/\s?(am|pm)/i, m => ' ' + m.trim().toUpperCase()); }
+
+/* ---------- prayer time calculation ---------- */
+const D2R = Math.PI/180, R2D = 180/Math.PI;
+const sin = d => Math.sin(d*D2R), cos = d => Math.cos(d*D2R), tan = d => Math.tan(d*D2R);
+const asin = x => Math.asin(x)*R2D, acos = x => Math.acos(x)*R2D, atan2 = (a,b) => Math.atan2(a,b)*R2D;
+const fa = a => ((a%360)+360)%360, fh = h => ((h%24)+24)%24;
+
+function calc(y, m, d, method){
+  const jd = Date.UTC(y, m-1, d)/86400000 + 2440587.5 - LNG/360;
+  const sun = t => {
+    const D = jd + t - 2451545.0;
+    const g = fa(357.529 + 0.98560028*D), q = fa(280.459 + 0.98564736*D);
+    const L = fa(q + 1.915*sin(g) + 0.020*sin(2*g));
+    const e = 23.439 - 0.00000036*D;
+    const RA = fh(atan2(cos(e)*sin(L), cos(L))/15);
+    return {decl: asin(sin(e)*sin(L)), eqt: q/15 - RA};
+  };
+  const mid = t => fh(12 - sun(t).eqt);
+  const ang = (a, t, ccw) => {
+    const dec = sun(t).decl;
+    const v = acos((-sin(a) - sin(dec)*sin(LAT))/(cos(dec)*cos(LAT)))/15;
+    return mid(t) + (ccw ? -v : v);
+  };
+  const asrT = (f, t) => {
+    const dec = sun(t).decl;
+    const a = -Math.atan(1/(f + tan(Math.abs(LAT - dec))))*R2D;
+    return ang(a, t, false);
+  };
+  const P = method === 'shia' ? {f:16, i:14, mag:4} : {f:18, i:17, mag:null};
+  const h = {
+    fajr: ang(P.f, 5/24, true),
+    sunrise: ang(0.833, 6/24, true),
+    dhuhr: mid(12/24) + 1/60,
+    asr: asrT(1, 13/24),
+    maghrib: P.mag ? ang(P.mag, 18/24, false) : ang(0.833, 18/24, false) + 1/60,
+    isha: ang(P.i, 18/24, false)
+  };
+  const base = Date.UTC(y, m-1, d), out = {};
+  for(const k in h) out[k] = Math.round(base + (h[k] - LNG/15)*3600000);
+  return out;
+}
+function timesFor(dayMs){
+  const b = bei(dayMs), adj = (+setting('adj', 0))*60000;
+  const t = calc(b.year, b.month, b.day, setting('method','sunni'));
+  for(const k in t) t[k] += adj;
+  return t;
+}
+
+/* ---------- sound ---------- */
+let AC = null, master = null, ringTimer = null;
+function unlock(){
+  try{
+    if(!AC){ AC = new (window.AudioContext||window.webkitAudioContext)(); master = AC.createGain(); master.connect(AC.destination); }
+    if(AC.state === 'suspended') AC.resume();
+    master.gain.value = +setting('vol', 0.7);
+    $('soundWarn').style.display = 'none';
+  }catch(e){}
+}
+const TONES = {
+  bell:   {name:'Soft bell',      len:3.2, play:(n)=>{ [0,1.4].forEach(o=>{ note(880,n+o,2.2,'sine',.5); note(1320,n+o,1.8,'sine',.2); note(1760,n+o,1.2,'sine',.08); }); }},
+  chime:  {name:'Morning chime',  len:3.5, play:(n)=>{ [523.25,659.25,783.99,1046.5,783.99,659.25].forEach((f,i)=>note(f,n+i*.4,1.2,'triangle',.4)); }},
+  calm:   {name:'Calm waves',     len:4.5, play:(n)=>{ [[392,0],[493.9,1],[587.3,2],[493.9,3.2]].forEach(([f,o])=>note(f,n+o,2.2,'sine',.45)); }},
+  call:   {name:'Call to prayer (synth)', len:6, play:(n)=>{ [[392,0,1.2],[440,1.3,.9],[392,2.3,.9],[349.2,3.3,1.1],[392,4.5,1.4]].forEach(([f,o,d])=>note(f,n+o,d,'sawtooth',.18,true)); }},
+  alarm:  {name:'Digital beeps',  len:2.4, play:(n)=>{ for(let i=0;i<6;i++) note(i%2?1040:880,n+i*.35,.22,'square',.18); }}
+};
+function note(f, t, d, type, g, vib){
+  const o = AC.createOscillator(), a = AC.createGain();
+  o.type = type; o.frequency.value = f;
+  if(vib){ const l = AC.createOscillator(), lg = AC.createGain(); l.frequency.value = 5.5; lg.gain.value = f*.012; l.connect(lg); lg.connect(o.frequency); l.start(t); l.stop(t+d+.1); }
+  a.gain.setValueAtTime(0.0001, t); a.gain.exponentialRampToValueAtTime(g, t+.03); a.gain.exponentialRampToValueAtTime(0.0001, t+d);
+  o.connect(a); a.connect(master); o.start(t); o.stop(t+d+.05);
+}
+function playOnce(key){
+  unlock(); if(!AC) return;
+  master.gain.value = +setting('vol', 0.7);
+  const T = TONES[key] || TONES.bell; T.play(AC.currentTime + .05); return T.len;
+}
+function startRing(){
+  stopRing();
+  const key = setting('tone','bell'); let n = 0;
+  const go = () => { const len = playOnce(key) || 3; if(++n > 20) stopRing(); else ringTimer = setTimeout(go, (len+1)*1000); };
+  go();
+  try{ navigator.vibrate && navigator.vibrate([400,200,400]); }catch(e){}
+}
+function stopRing(){ clearTimeout(ringTimer); ringTimer = null; }
+
+/* ---------- UI state ---------- */
+let me = { id:null, name:setting('name','') };
+let db = null;
+let friendsData = {};
+let todayKey = '';
+let done = {};              // my prayers done today {fajr:true}
+const fired = {};           // reminder keys already triggered
+let currentRing = null;
+
+function toast(msg, ms){ const t = $('toast'); t.textContent = msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'), ms||3200); }
+
+function initSettings(){
+  const sel = $('tone'); sel.innerHTML = '';
+  for(const k in TONES){ const o = document.createElement('option'); o.value = k; o.textContent = TONES[k].name; sel.appendChild(o); }
+  sel.value = setting('tone','bell');
+  sel.onchange = () => { setSetting('tone', sel.value); playOnce(sel.value); };
+  $('preview').onclick = () => playOnce(sel.value);
+  $('vol').value = setting('vol', .7);
+  $('vol').oninput = e => { setSetting('vol', +e.target.value); if(master) master.gain.value = +e.target.value; };
+  $('vol').onchange = () => playOnce($('tone').value);
+  $('before').value = setting('before', 10); $('before').onchange = e => setSetting('before', +e.target.value);
+  $('atOn').value = setting('atOn', 1); $('atOn').onchange = e => setSetting('atOn', +e.target.value);
+  $('method').value = setting('method','sunni'); $('method').onchange = e => { setSetting('method', e.target.value); render(); };
+  const adj = $('adj'); adj.innerHTML = '';
+  for(let i=-5;i<=5;i++){ const o = document.createElement('option'); o.value = i; o.textContent = (i>0?'+':'')+i+' min'; adj.appendChild(o); }
+  adj.value = setting('adj', 0); adj.onchange = e => { setSetting('adj', +e.target.value); render(); };
+}
+
+function myInitial(n){ return (n||'?').trim().charAt(0).toUpperCase(); }
+
+function render(){
+  const now = Date.now(), tk = dateKey(now);
+  if(tk !== todayKey){ todayKey = tk; done = {}; loadMyDone(); }
+  $('today').textContent = new Intl.DateTimeFormat('en-GB',{timeZone:TZ,weekday:'long',day:'numeric',month:'long'}).format(new Date(now));
+  $('meBtn').textContent = '👤 ' + (me.name || 'Set name');
+
+  const t = timesFor(now);
+  // next prayer (skip sunrise)
+  let next = null;
+  for(const p of PRAYERS){ if(t[p.k] > now){ next = {p, at:t[p.k]}; break; } }
+  if(!next){ const tm = timesFor(now + 86400000); next = {p:PRAYERS[0], at:tm.fajr}; }
+  $('nextName').textContent = next.p.n;
+  $('nextTime').textContent = timeStr(next.at) + (next.at - now > 86400000/2 && next.p.k==='fajr' && t.isha < now ? ' · tomorrow' : '');
+  const s = Math.max(0, Math.floor((next.at - now)/1000));
+  $('count').textContent = [Math.floor(s/3600), Math.floor(s%3600/60), s%60].map(x=>String(x).padStart(2,'0')).join(':');
+
+  // current prayer window
+  let cur = null;
+  for(const p of PRAYERS){ if(t[p.k] <= now) cur = p.k; }
+
+  const list = $('list'); list.innerHTML = '';
+  PR.forEach(p => {
+    const el = document.createElement('div');
+    el.className = 'pray' + (p.skip ? ' sun' : '') + (p.k === cur ? ' now' : '');
+    if(p.skip){
+      el.innerHTML = '<div class="pname"></div><div class="ptime"></div>';
+      el.children[0].textContent = '☀️ ' + p.n; el.children[1].textContent = timeStr(t[p.k]);
+    } else {
+      const btn = document.createElement('button');
+      btn.className = 'chk' + (done[p.k] ? ' on' : ''); btn.textContent = '✓';
+      btn.title = 'I prayed';
+      btn.disabled = t[p.k] > now + 60000;   // can't confirm before time
+      btn.onclick = () => togglePrayed(p.k);
+      const nm = document.createElement('div'); nm.className = 'pname'; nm.textContent = p.n;
+      const fr = document.createElement('div'); fr.className = 'friends';
+      Object.values(friendsData).forEach(f => {
+        if(f.id === me.id || f.date !== todayKey) return;
+        const d = document.createElement('div'); const ok = f.done && f.done[p.k];
+        d.className = 'dot' + (ok ? '' : ' no'); d.textContent = myInitial(f.name); d.title = f.name + (ok ? ' prayed' : ' — not yet');
+        fr.appendChild(d);
+      });
+      const tm = document.createElement('div'); tm.className = 'ptime'; tm.textContent = timeStr(t[p.k]);
+      el.append(btn, nm, fr, tm);
+    }
+    list.appendChild(el);
+  });
+  renderFriends();
+}
+
+function renderFriends(){
+  const box = $('friends'); const others = Object.values(friendsData).filter(f => f.id !== me.id);
+  box.innerHTML = '';
+  if(!db){
+    const n = document.createElement('div'); n.className = 'note'; n.style.margin = 0;
+    n.textContent = 'Cannot reach the shared list right now (check your internet). Reminders still work for you.';
+    box.appendChild(n); return;
+  }
+  if(!others.length){
+    const n = document.createElement('div'); n.className = 'note'; n.style.margin = 0;
+    n.textContent = 'Just you so far. Send this page to your friends — when they open it and enter their name, they appear here.';
+    box.appendChild(n); return;
+  }
+  others.forEach(f => {
+    const row = document.createElement('div'); row.className = 'person';
+    const d = document.createElement('div'); d.className = 'dot'; d.textContent = myInitial(f.name);
+    const n = document.createElement('div'); n.className = 'n'; n.textContent = f.name;
+    const c = f.date === todayKey ? PRAYERS.filter(p => f.done && f.done[p.k]).length : 0;
+    const s = document.createElement('div'); s.className = 's'; s.textContent = c + ' / 5 today';
+    row.append(d, n, s); box.appendChild(row);
+  });
+  const mine = PRAYERS.filter(p => done[p.k]).length;
+  const row = document.createElement('div'); row.className = 'person';
+  row.innerHTML = '<div class="dot"></div><div class="n"></div><div class="s"></div>';
+  row.children[0].textContent = myInitial(me.name); row.children[1].textContent = (me.name || 'You') + ' (you)'; row.children[2].textContent = mine + ' / 5 today';
+  box.insertBefore(row, box.firstChild);
+}
+
+/* ---------- sharing (db) ---------- */
+function loadMyDone(){
+  const mine = friendsData[me.id];
+  if(mine && mine.date === todayKey) done = Object.assign({}, mine.done || {});
+  else { const loc = setting('done_'+todayKey, null); if(loc) done = loc; }
+}
+const FB = "https://prayerr-3d380-default-rtdb.firebaseio.com";
+async function saveMine(){
+  setSetting('done_'+todayKey, done);
+  if(!me.id || !me.name) return;
+  try{
+    await fetch(FB+'/members/'+me.id+'.json', {method:'PUT', body:JSON.stringify({id:me.id, name:me.name, date:todayKey, done:done, ts:Date.now()})});
+  }catch(e){}
+}
+function togglePrayed(k){
+  done[k] = !done[k]; if(!done[k]) delete done[k];
+  saveMine(); render();
+  if(done[k]) toast('Confirmed ✓ — your friends can see it');
+}
+
+async function pull(){
+  try{
+    const r = await fetch(FB+'/members.json'); const j = await r.json();
+    friendsData = j || {};
+    if(friendsData[me.id] && friendsData[me.id].date === todayKey && Object.keys(done).length === 0) done = Object.assign({}, friendsData[me.id].done || {});
+    db = true; render();
+  }catch(e){ db = null; }
+}
+function connectDb(){
+  let id = setting('uid', null);
+  if(!id){ id = 'u' + Math.random().toString(36).slice(2,10) + Date.now().toString(36); setSetting('uid', id); }
+  me.id = id; db = true;
+  pull(); setInterval(pull, 8000);
+  if(me.name) saveMine();
+}
+
+/* ---------- reminders ---------- */
+function showRing(p, at, kind){
+  currentRing = {p, at};
+  $('ringTitle').textContent = kind === 'before' ? p.n + ' in ' + setting('before',10) + ' min' : 'Time for ' + p.n;
+  $('ringSub').textContent = 'Saida · ' + timeStr(at);
+  $('ringIcon').textContent = kind === 'before' ? '⏳' : '🔔';
+  $('ringDone').style.display = kind === 'before' ? 'none' : '';
+  $('ringSnooze').style.display = kind === 'before' ? 'none' : '';
+  $('ringStop').textContent = kind === 'before' ? 'OK' : 'Stop sound';
+  $('ringModal').classList.add('show');
+  if(kind === 'before'){ playOnce(setting('tone','bell')); }
+  else startRing();
+  try{ if('Notification' in window && Notification.permission === 'granted') new Notification($('ringTitle').textContent, {body:$('ringSub').textContent}); }catch(e){}
+  document.title = '🔔 ' + $('ringTitle').textContent;
+}
+function closeRing(){ stopRing(); $('ringModal').classList.remove('show'); document.title = 'Salat Together · Saida'; currentRing = null; }
+$('ringStop').onclick = closeRing;
+$('ringDone').onclick = () => { if(currentRing){ done[currentRing.p.k] = true; saveMine(); } closeRing(); render(); toast('Confirmed ✓'); };
+$('ringSnooze').onclick = () => { const p = currentRing && currentRing.p, at = currentRing && currentRing.at; closeRing(); if(p){ setTimeout(()=>showRing(p, at, 'at'), 5*60000); toast('Snoozed for 5 minutes'); } };
+
+function checkReminders(){
+  const now = Date.now(), t = timesFor(now), bef = +setting('before', 10) * 60000;
+  PRAYERS.forEach(p => {
+    const at = t[p.k];
+    const kB = todayKey + p.k + 'b', kA = todayKey + p.k + 'a';
+    if(bef > 0 && !fired[kB] && now >= at - bef && now < at - bef + 90000){ fired[kB] = 1; showRing(p, at, 'before'); }
+    if(+setting('atOn',1) && !fired[kA] && now >= at && now < at + 90000){ fired[kA] = 1; showRing(p, at, 'at'); }
+  });
+}
+
+/* ---------- boot ---------- */
+function askName(){
+  $('nameIn').value = me.name || '';
+  $('nameModal').classList.add('show');
+  setTimeout(()=>$('nameIn').focus(), 50);
+}
+function submitName(){
+  const v = $('nameIn').value.trim(); if(!v){ $('nameIn').focus(); return; }
+  me.name = v; setSetting('name', v);
+  $('nameModal').classList.remove('show');
+  unlock(); playOnce('chime');
+  try{ if('Notification' in window && Notification.permission === 'default') Notification.requestPermission(); }catch(e){}
+  saveMine(); render();
+  toast('Welcome, ' + v + '! Keep this page open for reminders.');
+}
+$('nameGo').onclick = submitName;
+$('nameIn').addEventListener('keydown', e => { if(e.key === 'Enter') submitName(); });
+$('meBtn').onclick = askName;
+document.addEventListener('click', unlock, {once:false});
+document.addEventListener('touchstart', unlock, {passive:true});
+
+initSettings();
+todayKey = dateKey(Date.now()); done = setting('done_'+todayKey, {}) || {};
+$('soundWarn').style.display = 'block';
+render();
+if(!me.name) askName();
+connectDb();
+setInterval(()=>{ render(); checkReminders(); }, 1000);
+</script>
+</body>
+</html>
