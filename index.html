@@ -209,8 +209,8 @@ function isFriday(ms){ const b = bei(ms); return new Date(Date.UTC(b.year,b.mont
 function pname(k, ms){ return k === 'dhuhr' && isFriday(ms) ? "Jumu'ah" : PNAME[k]; }
 
 /* ================= prayer times ================= */
-// Default = fitted to Masjid Hind Hijazi (Saida). f/i = Fajr/Isha sun angle, dh/as/mg = minute offsets.
-const DEFAULT_P = {f:19.7, i:17.3, dh:-1, as:-1, mg:4};
+// Default = fitted to Masjid Hind Hijazi (Saida), checked against 4 days of their app (27-30 Nov 2026). f/i = Fajr/Isha sun angle, dh/as/mg = minute offsets.
+const DEFAULT_P = {f:19.8, i:17.3, dh:-1.1, as:-1.4, mg:3.6, sr:-0.8};
 const D2R = Math.PI/180, R2D = 180/Math.PI;
 const sin = d => Math.sin(d*D2R), cos = d => Math.cos(d*D2R), tan = d => Math.tan(d*D2R);
 const asin = x => Math.asin(x)*R2D, acos = x => Math.acos(x)*R2D, atan2 = (a,b) => Math.atan2(a,b)*R2D;
@@ -244,7 +244,7 @@ function calc(y, m, d, P){
   const S = solar(y, m, d), mn = 60000;
   const out = {
     fajr: S.ms(S.ang(P.f, 5/24, true)),
-    sunrise: S.ms(S.ang(0.833, 6/24, true)) - mn,
+    sunrise: S.ms(S.ang(0.833, 6/24, true)) + (P.sr == null ? DEFAULT_P.sr : P.sr)*mn,
     dhuhr: S.ms(S.mid(12/24)) + P.dh*mn,
     asr: S.ms(S.asr(13/24)) + P.as*mn,
     maghrib: S.ms(S.ang(0.833, 18/24, false)) + P.mg*mn,
@@ -331,8 +331,4 @@ function stopAll(){
   document.querySelectorAll('.play.on').forEach(b => { b.classList.remove('on'); b.textContent = '▶'; });
 }
 function playKey(key, loopMs){   // returns length in seconds of synth tones, 0 for adhan
-  unlock();
-  const vol = +setting('vol', 0.8);
-  const T = TONES[key] || TONES.bell;
-  if(T.file && adhanOK){
-    a
+  unlock()
