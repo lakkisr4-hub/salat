@@ -98,6 +98,21 @@ input[type=range]{flex:1;accent-color:var(--gold);height:28px}
 .hadith .src{font-size:12px;color:var(--mute);margin-top:6px}
 .ring{animation:pulse 1.4s ease-in-out infinite;display:inline-block;border-radius:50%}
 @keyframes pulse{0%,100%{box-shadow:0 0 0 0 #e4b86955}50%{box-shadow:0 0 0 22px #e4b86900}}
+.ringfull{position:fixed;inset:0;z-index:50;display:none;overflow:auto;background:radial-gradient(900px 600px at 50% 0%,#24594f 0,transparent 65%),radial-gradient(700px 500px at 50% 110%,#3a2f12 0,transparent 60%),#0a1413}
+.ringfull.show{display:block}
+.rf-inner{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:34px 22px;max-width:460px;margin:0 auto;text-align:center}
+.orb{position:relative;width:132px;height:132px;display:grid;place-items:center;margin-bottom:22px}
+.orb span{position:absolute;inset:0;border-radius:50%;border:2px solid var(--gold);opacity:0;animation:ripple 2.8s ease-out infinite}
+.orb span:nth-child(2){animation-delay:.9s}.orb span:nth-child(3){animation-delay:1.8s}
+@keyframes ripple{0%{transform:scale(.55);opacity:.8}100%{transform:scale(1.5);opacity:0}}
+.moon{width:92px;height:92px;border-radius:50%;background:linear-gradient(145deg,#f1cd86,#c9964a);display:grid;place-items:center;font-size:44px;box-shadow:0 10px 40px #e4b86940}
+.rf-ar{font-family:Amiri,serif;font-size:38px;line-height:1.5;color:var(--gold);direction:rtl;font-weight:700}
+.rf-en{font-family:Fraunces,serif;font-size:26px;font-weight:700;margin-top:4px}
+.rf-sub{color:var(--mute);font-size:15px;margin:4px 0 22px}
+.ringfull .hadith{width:100%;margin:0 0 22px;background:#ffffff0a;backdrop-filter:blur(8px)}
+.btn.big{width:100%;padding:17px;font-size:17px;border-radius:16px;background:linear-gradient(145deg,#5fe0bd,#34b896);box-shadow:0 8px 30px #4fd1b033}
+.rf-row{display:flex;gap:10px;width:100%;margin-top:12px}
+.rf-row .btn{flex:1}
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(140px);background:var(--gold);color:#2a1d00;padding:12px 18px;border-radius:14px;font-weight:600;font-size:14px;transition:.3s;z-index:30;max-width:90vw;text-align:center}
 .toast.show{transform:translateX(-50%) translateY(0)}
 .warn{background:#3a2a1a;border:1px solid #6a4b24;color:#f3d9ae;border-radius:14px;padding:11px 14px;font-size:13px;margin-bottom:14px;display:none}
@@ -131,15 +146,22 @@ input[type=range]{flex:1;accent-color:var(--gold);height:28px}
   <div class="sec">Friends</div>
   <div class="panel" id="friends"></div>
 
-  <div class="sec">Reminder sound</div>
+  <div class="sec">Reminders</div>
   <div class="panel">
-    <div class="tones" id="tones"></div>
+    <div class="tone sel" style="cursor:default">
+      <div class="radio"></div>
+      <div class="grow"><div class="tn">Adhan</div><div class="td">Plays on every reminder</div></div>
+      <button class="play" id="pvBtn" aria-label="Preview">▶</button>
+    </div>
     <div class="setlbl">Volume</div>
     <div class="vol"><span>🔈</span><input type="range" id="vol" min="0.1" max="1" step="0.05"><span>🔊</span></div>
     <div class="setlbl">Remind me before prayer</div>
     <div class="seg" id="beforeSeg"></div>
     <div class="setlbl">Ring when prayer time comes</div>
-    <div class="switchrow"><span style="font-size:14px">Play sound at prayer time</span><button class="sw" id="atSw" aria-label="toggle"></button></div>
+    <div class="switchrow"><span style="font-size:14px">Play adhan at prayer time</span><button class="sw" id="atSw" aria-label="toggle"></button></div>
+    <div class="setlbl">Silent mode &amp; background</div>
+    <div class="switchrow"><span style="font-size:14px">Keep reminders active</span><button class="sw" id="keepSw" aria-label="toggle"></button></div>
+    <div class="note">The adhan plays as media, so it sounds even when the iPhone silent switch is on or Android is on silent, as long as your media volume is up. Keep this page open (or installed on the home screen) so it can ring.</div>
   </div>
 
   <div class="sec">Prayer times</div>
@@ -168,17 +190,20 @@ input[type=range]{flex:1;accent-color:var(--gold);height:28px}
   <div class="btns"><button class="btn" id="calSave">Save</button><button class="btn ghost" id="calCancel">Cancel</button></div>
 </div></div>
 
-<div class="modal" id="ringModal"><div class="box">
-  <div style="font-size:44px" class="ring" id="ringIcon">🔔</div>
-  <h2 id="ringTitle">Time for Dhuhr</h2>
-  <p id="ringSub">Saida · 12:05 PM</p>
-  <div class="hadith"><div class="ar" id="hadAr"></div><div class="src" id="hadSrc"></div></div>
-  <div class="btns">
-    <button class="btn" id="ringDone">I'm praying ✓</button>
-    <button class="btn ghost" id="ringSnooze">Snooze 5 min</button>
-    <button class="btn ghost" id="ringStop">Stop sound</button>
+<div class="ringfull" id="ringModal">
+  <div class="rf-inner">
+    <div class="orb"><span></span><span></span><span></span><div class="moon" id="ringIcon">🕌</div></div>
+    <div class="rf-ar" id="ringAr">حان وقت الصلاة</div>
+    <div class="rf-en" id="ringTitle">Time for Dhuhr</div>
+    <div class="rf-sub" id="ringSub">Saida</div>
+    <div class="hadith"><div class="ar" id="hadAr"></div><div class="src" id="hadSrc"></div></div>
+    <button class="btn big" id="ringDone">صلّيت ✓ &nbsp;I'm praying</button>
+    <div class="rf-row">
+      <button class="btn ghost" id="ringSnooze">Snooze 5 min</button>
+      <button class="btn ghost" id="ringStop">Stop sound</button>
+    </div>
   </div>
-</div></div>
+</div>
 
 <div class="toast" id="toast"></div>
 
@@ -298,64 +323,51 @@ function pickHadith(k, seed){
 }
 
 /* ================= sound ================= */
-let AC = null, master = null, ringTimer = null, unlocked = false;
-const adhanEl = new Audio('adhan.mp3'); adhanEl.preload = 'auto';
+let ringTimer = null, unlocked = false, previewTimer = null;
+try{ if(navigator.audioSession) navigator.audioSession.type = 'playback'; }catch(e){}   // iOS: ignore the silent switch
+const adhanEl = new Audio('adhan.mp3'); adhanEl.preload = 'auto'; adhanEl.setAttribute('playsinline','');
+const keepEl = new Audio('silence.wav'); keepEl.loop = true; keepEl.setAttribute('playsinline','');
 let adhanOK = true; adhanEl.addEventListener('error', () => { adhanOK = false; });
-
-function unlock(){
-  if(unlocked) return;
+adhanEl.addEventListener('ended', () => { stopAll(); });
+function mediaMeta(){
   try{
-    if(!AC){ AC = new (window.AudioContext||window.webkitAudioContext)(); master = AC.createGain(); master.connect(AC.destination); }
-    if(AC.state === 'suspended') AC.resume();
-    // unlock the adhan element silently so it can start later from a timer
-    adhanEl.volume = 0;
-    const p = adhanEl.play();
-    if(p && p.then) p.then(() => { adhanEl.pause(); adhanEl.currentTime = 0; adhanEl.volume = +setting('vol',0.8); unlocked = true; $('soundWarn').style.display = 'none'; }).catch(()=>{});
-    else { unlocked = true; $('soundWarn').style.display = 'none'; }
+    if('mediaSession' in navigator){
+      navigator.mediaSession.metadata = new MediaMetadata({title:'Salat Together', artist:'Saida', artwork:[{src:'icon-192.png', sizes:'192x192', type:'image/png'},{src:'icon-512.png', sizes:'512x512', type:'image/png'}]});
+      navigator.mediaSession.setActionHandler('pause', () => { if(currentRing) closeRing(); else stopAll(); });
+      navigator.mediaSession.setActionHandler('stop', () => { if(currentRing) closeRing(); else stopAll(); });
+    }
   }catch(e){}
 }
-const TONES = {
-  adhan: {name:'Adhan — Mishary Alafasy', desc:'Fajr adhan, Maqam Hijaz', file:true},
-  bell:  {name:'Soft bell',     desc:'Gentle and short', len:3.2, play:n=>{ [0,1.4].forEach(o=>{ note(880,n+o,2.2,'sine',.5); note(1320,n+o,1.8,'sine',.2); note(1760,n+o,1.2,'sine',.08); }); }},
-  chime: {name:'Morning chime', desc:'Rising notes',     len:3.5, play:n=>{ [523.25,659.25,783.99,1046.5,783.99,659.25].forEach((f,i)=>note(f,n+i*.4,1.2,'triangle',.4)); }},
-  calm:  {name:'Calm waves',    desc:'Slow and soft',    len:4.5, play:n=>{ [[392,0],[493.9,1],[587.3,2],[493.9,3.2]].forEach(([f,o])=>note(f,n+o,2.2,'sine',.45)); }},
-  alarm: {name:'Digital beeps', desc:'Hard to miss',     len:2.4, play:n=>{ for(let i=0;i<6;i++) note(i%2?1040:880,n+i*.35,.22,'square',.18); }}
-};
-function note(f, t, d, type, g){
-  const o = AC.createOscillator(), a = AC.createGain();
-  o.type = type; o.frequency.value = f;
-  a.gain.setValueAtTime(0.0001, t); a.gain.exponentialRampToValueAtTime(g, t+.03); a.gain.exponentialRampToValueAtTime(0.0001, t+d);
-  o.connect(a); a.connect(master); o.start(t); o.stop(t+d+.05);
+function applyKeep(){
+  try{
+    if(+setting('keep',1)){ if(keepEl.paused){ const p = keepEl.play(); if(p && p.catch) p.catch(()=>{}); mediaMeta(); } }
+    else keepEl.pause();
+  }catch(e){}
 }
-let previewTimer = null;
+function unlock(){
+  if(unlocked){ applyKeep(); return; }
+  try{
+    adhanEl.volume = 0;
+    const p = adhanEl.play();
+    const ok = () => { adhanEl.pause(); adhanEl.currentTime = 0; adhanEl.volume = +setting('vol',0.8); unlocked = true; $('soundWarn').style.display = 'none'; applyKeep(); };
+    if(p && p.then) p.then(ok).catch(()=>{}); else ok();
+  }catch(e){}
+}
 function stopAll(){
   clearTimeout(ringTimer); ringTimer = null; clearTimeout(previewTimer);
   try{ adhanEl.pause(); adhanEl.currentTime = 0; }catch(e){}
-  document.querySelectorAll('.play.on').forEach(b => { b.classList.remove('on'); b.textContent = '▶'; });
+  const pv = $('pvBtn'); if(pv){ pv.classList.remove('on'); pv.textContent = '▶'; }
 }
-function playKey(key, loopMs){   // returns length in seconds of synth tones, 0 for adhan
+function playAdhan(maxSec){
   unlock();
-  const vol = +setting('vol', 0.8);
-  const T = TONES[key] || TONES.bell;
-  if(T.file && adhanOK){
-    adhanEl.volume = vol; adhanEl.currentTime = 0;
-    const p = adhanEl.play(); if(p && p.catch) p.catch(() => playKey('bell'));
-    return 0;
-  }
-  if(!AC) return 0;
-  master.gain.value = vol;
-  const S = T.play ? T : TONES.bell; S.play(AC.currentTime + .05); return S.len;
+  mediaMeta();
+  adhanEl.volume = +setting('vol', 0.8); adhanEl.currentTime = 0;
+  const p = adhanEl.play(); if(p && p.catch) p.catch(()=>{});
+  clearTimeout(ringTimer); if(maxSec) ringTimer = setTimeout(stopAll, maxSec*1000);
 }
 function startRing(){
-  stopAll();
-  const key = setting('tone','adhan');
-  if(TONES[key].file && adhanOK){ playKey(key); }
-  else{
-    let n = 0; const k2 = TONES[key].play ? key : 'bell';
-    const go = () => { const len = playKey(k2) || 3; if(++n > 20) stopAll(); else ringTimer = setTimeout(go, (len+1)*1000); };
-    go();
-  }
-  try{ navigator.vibrate && navigator.vibrate([400,200,400,200,400]); }catch(e){}
+  stopAll(); playAdhan();
+  try{ navigator.vibrate && navigator.vibrate([500,250,500,250,500,250,800]); }catch(e){}
 }
 
 /* ================= state ================= */
@@ -376,28 +388,16 @@ function idFromName(n){ const x = (n||'').trim().toLowerCase().replace(/[^a-z0-9
 const initial = n => (n||'?').trim().charAt(0).toUpperCase();
 
 /* ================= settings UI ================= */
-function buildTones(){
-  const box = $('tones'); box.innerHTML = '';
-  const sel = setting('tone','adhan');
-  Object.keys(TONES).forEach(k => {
-    const T = TONES[k];
-    const row = document.createElement('div'); row.className = 'tone' + (k === sel ? ' sel' : ''); row.setAttribute('role','button');
-    const rd = document.createElement('div'); rd.className = 'radio';
-    const g = document.createElement('div'); g.className = 'grow';
-    const n = document.createElement('div'); n.className = 'tn'; n.textContent = T.name;
-    const d = document.createElement('div'); d.className = 'td'; d.textContent = T.desc;
-    g.append(n, d);
-    const pb = document.createElement('button'); pb.className = 'play'; pb.textContent = '▶'; pb.setAttribute('aria-label','Preview');
-    pb.onclick = e => {
-      e.stopPropagation();
-      const was = pb.classList.contains('on'); stopAll(); if(was) return;
-      unlock(); pb.classList.add('on'); pb.textContent = '■';
-      const len = playKey(k);
-      previewTimer = setTimeout(stopAll, T.file ? 9000 : (len+.5)*1000);
-    };
-    row.onclick = () => { setSetting('tone', k); buildTones(); };
-    row.append(rd, g, pb); box.appendChild(row);
-  });
+function buildPreview(){
+  const pv = $('pvBtn');
+  pv.onclick = () => {
+    const was = pv.classList.contains('on'); stopAll(); if(was) return;
+    unlock(); pv.classList.add('on'); pv.textContent = '■'; playAdhan(12);
+  };
+}
+function buildKeep(){
+  const sw = $('keepSw'); sw.className = 'sw' + (+setting('keep',1) ? ' on' : '');
+  sw.onclick = () => { setSetting('keep', +setting('keep',1) ? 0 : 1); buildKeep(); applyKeep(); };
 }
 function buildSeg(){
   const seg = $('beforeSeg'); seg.innerHTML = '';
@@ -608,29 +608,31 @@ function enqueueRing(r){ if(currentRing) ringQueue.push(r); else showRing(r); }
 function systemNotify(title, body){
   try{
     if(!('Notification' in window) || Notification.permission !== 'granted') return;
-    if(navigator.serviceWorker && navigator.serviceWorker.ready) navigator.serviceWorker.ready.then(reg => reg.showNotification(title, {body, icon:'icon-192.png', vibrate:[300,150,300], tag:'salat'})).catch(()=>{});
+    if(navigator.serviceWorker && navigator.serviceWorker.ready) navigator.serviceWorker.ready.then(reg => reg.showNotification(title, {body, icon:'icon-192.png', badge:'icon-192.png', vibrate:[400,200,400,200,600], tag:'salat', renotify:true, requireInteraction:true, silent:false})).catch(()=>{});
     else new Notification(title, {body, icon:'icon-192.png'});
   }catch(e){}
 }
+const AR = {fajr:'الفجر', dhuhr:'الظهر', asr:'العصر', maghrib:'المغرب', isha:'العشاء'};
 function showRing(r){
   currentRing = r;
-  const now = Date.now();
-  let title, sub, icon = '🔔';
-  const pn = r.at ? pname(r.k, r.at) : pname(r.k, now);
-  if(r.kind === 'before'){ title = pn + ' in ' + setting('before',10) + ' min'; sub = 'Saida · ' + timeStr(r.at); icon = '⏳'; }
-  else if(r.kind === 'friend'){ title = r.from + ' reminds you'; sub = 'Time to pray ' + pn; icon = '🤝'; }
-  else { title = 'Time for ' + pn; sub = 'Saida · ' + timeStr(r.at); }
+  const now = Date.now(), ref = r.at || now;
+  const pn = pname(r.k, ref);
+  const arName = (r.k === 'dhuhr' && isFriday(ref)) ? 'الجمعة' : AR[r.k];
+  let ar, en, sub;
+  if(r.kind === 'before'){ ar = 'اقتربت صلاة ' + arName; en = pn + ' in ' + setting('before',10) + ' min'; sub = 'Saida · ' + timeStr(r.at); }
+  else if(r.kind === 'friend'){ ar = 'حان وقت صلاة ' + arName; en = r.from + ' reminds you'; sub = 'Time to pray ' + pn; }
+  else { ar = 'حان وقت صلاة ' + arName; en = 'Time for ' + pn; sub = 'Saida · ' + timeStr(r.at) + (r.late > 1 ? ' · ' + r.late + ' min ago' : ''); }
   const had = pickHadith(r.k, r.h);
-  $('ringTitle').textContent = title; $('ringSub').textContent = sub; $('ringIcon').textContent = icon;
+  $('ringAr').textContent = ar; $('ringTitle').textContent = en; $('ringSub').textContent = sub;
+  $('ringIcon').textContent = r.kind === 'before' ? '⏳' : (r.kind === 'friend' ? '🤝' : '🕌');
   $('hadAr').textContent = had.t; $('hadSrc').textContent = had.s;
   $('ringDone').style.display = r.kind === 'before' ? 'none' : '';
   $('ringSnooze').style.display = r.kind === 'at' ? '' : 'none';
   $('ringStop').textContent = r.kind === 'before' ? 'OK' : 'Stop sound';
   $('ringModal').classList.add('show');
-  if(r.kind === 'before') playKey(TONES[setting('tone','adhan')].file ? 'bell' : setting('tone','adhan'));
-  else startRing();
-  systemNotify(title, sub + ' — ' + had.t);
-  document.title = '🔔 ' + title;
+  if(r.kind === 'before'){ stopAll(); playAdhan(12); } else startRing();
+  systemNotify(en, ar + ' · ' + sub);
+  document.title = '🔔 ' + en;
 }
 function closeRing(){
   stopAll(); $('ringModal').classList.remove('show'); document.title = 'Salat Together · Saida'; currentRing = null;
@@ -651,10 +653,19 @@ function checkTimes(){
   PRAYERS.forEach(p => {
     const at = t[p.k];
     const kB = todayKey + p.k + 'b', kA = todayKey + p.k + 'a';
-    if(bef > 0 && !fired[kB] && now >= at - bef && now < at - bef + 90000){ fired[kB] = 1; enqueueRing({kind:'before', k:p.k, at}); }
-    if(+setting('atOn',1) && !fired[kA] && now >= at && now < at + 90000){ fired[kA] = 1; enqueueRing({kind:'at', k:p.k, at}); }
+    if(bef > 0 && !fired[kB] && now >= at - bef && now < at){ fired[kB] = 1; enqueueRing({kind:'before', k:p.k, at}); }
+    if(+setting('atOn',1) && !fired[kA] && now >= at && now < at + 15*60000){ fired[kA] = 1; enqueueRing({kind:'at', k:p.k, at, late:Math.floor((now-at)/60000)}); }
   });
 }
+// on a fresh page load, don't replay prayers that already passed
+function markPast(){
+  const now = Date.now(), t = timesFor(now), bef = +setting('before', 10) * 60000;
+  PRAYERS.forEach(p => {
+    if(t[p.k] <= now) fired[todayKey + p.k + 'a'] = 1;
+    if(t[p.k] - bef <= now) fired[todayKey + p.k + 'b'] = 1;
+  });
+}
+document.addEventListener('visibilitychange', () => { if(!document.hidden){ checkTimes(); checkReminders(); } });
 
 /* ================= boot ================= */
 function askName(){ $('nameIn').value = me.name || ''; $('nameModal').classList.add('show'); setTimeout(()=>$('nameIn').focus(), 50); }
@@ -682,11 +693,12 @@ if(!uid){ uid = 'u' + Math.random().toString(36).slice(2,10) + Date.now().toStri
 me.id = (me.name && idFromName(me.name)) || uid;
 if(me.id !== uid){ setSetting('uid', me.id); fetch(FB+'/members/'+enc(uid)+'.json', {method:'DELETE'}).catch(()=>{}); }
 
-buildTones(); buildSeg(); buildSwitch(); calInfo();
+buildPreview(); buildKeep(); buildSeg(); buildSwitch(); calInfo();
 $('vol').value = setting('vol', .8);
-$('vol').oninput = e => { setSetting('vol', +e.target.value); adhanEl.volume = +e.target.value; if(master) master.gain.value = +e.target.value; };
+$('vol').oninput = e => { setSetting('vol', +e.target.value); adhanEl.volume = +e.target.value; };
 todayKey = dateKey(Date.now()); done = setting('done_'+todayKey, {}) || {};
 $('soundWarn').style.display = 'block';
+markPast();
 render();
 if(!me.name) askName(); else saveMine();
 pull(); checkReminders();
