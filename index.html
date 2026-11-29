@@ -98,6 +98,14 @@ input[type=range]{flex:1;accent-color:var(--gold);height:28px}
 .hadith .src{font-size:12px;color:var(--mute);margin-top:6px}
 .ring{animation:pulse 1.4s ease-in-out infinite;display:inline-block;border-radius:50%}
 @keyframes pulse{0%,100%{box-shadow:0 0 0 0 #e4b86955}50%{box-shadow:0 0 0 22px #e4b86900}}
+.steps{display:grid;gap:12px;margin-top:12px}
+.step{display:flex;gap:12px;align-items:flex-start}
+.step .num{width:26px;height:26px;border-radius:50%;background:var(--gold);color:#2a1d00;font-weight:700;font-size:13px;display:grid;place-items:center;flex:none;margin-top:2px}
+.step .tx{font-size:14px;line-height:1.5;flex:1}
+.step .tx small{color:var(--mute);display:block;font-size:12.5px;margin-top:2px;word-break:break-all}
+a.btn{display:inline-block;text-decoration:none;margin:6px 8px 0 0;background:var(--teal);color:#06231c;border-radius:12px;padding:11px 16px;font-weight:600;font-size:14px}
+a.btn.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
+.row2{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .ringfull{position:fixed;inset:0;z-index:50;display:none;overflow:auto;background:radial-gradient(900px 600px at 50% 0%,#24594f 0,transparent 65%),radial-gradient(700px 500px at 50% 110%,#3a2f12 0,transparent 60%),#0a1413}
 .ringfull.show{display:block}
 .rf-inner{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:34px 22px;max-width:460px;margin:0 auto;text-align:center}
@@ -140,6 +148,9 @@ input[type=range]{flex:1;accent-color:var(--gold);height:28px}
     <div class="count" id="count">--:--:--</div>
   </section>
 
+  <div class="sec">Phone alerts · screen off</div>
+  <div class="panel" id="ntfyBox"></div>
+
   <div class="sec">Today</div>
   <div id="list"></div>
 
@@ -174,7 +185,7 @@ input[type=range]{flex:1;accent-color:var(--gold);height:28px}
     </div>
     <div class="note">Open your mosque app (Masjidi), type today's 5 times here once, and the page matches your mosque from now on, every day.</div>
   </div>
-  <div class="note" style="text-align:center;margin-top:26px">v3</div>
+  <div class="note" style="text-align:center;margin-top:26px">v4</div>
 </div>
 
 <div class="modal" id="nameModal"><div class="box">
@@ -213,7 +224,7 @@ input[type=range]{flex:1;accent-color:var(--gold);height:28px}
 const $ = id => document.getElementById(id);
 const LAT = 33.5630, LNG = 35.3688, TZ = 'Asia/Beirut';
 const FB = "https://prayerr-3d380-default-rtdb.firebaseio.com";
-const VERSION = 3;
+const VERSION = 4;
 const PR = [
   {k:'fajr', n:'Fajr'}, {k:'sunrise', n:'Sunrise', skip:true}, {k:'dhuhr', n:'Dhuhr'},
   {k:'asr', n:'Asr'}, {k:'maghrib', n:'Maghrib'}, {k:'isha', n:'Isha'}
@@ -407,12 +418,12 @@ function buildSeg(){
   const cur = +setting('before', 10);
   [[0,'Off'],[5,'5 min'],[10,'10 min'],[15,'15 min'],[30,'30 min']].forEach(([v,l]) => {
     const b = document.createElement('button'); b.textContent = l; if(v === cur) b.className = 'sel';
-    b.onclick = () => { setSetting('before', v); buildSeg(); }; seg.appendChild(b);
+    b.onclick = () => { setSetting('before', v); buildSeg(); scheduleNtfy(); }; seg.appendChild(b);
   });
 }
 function buildSwitch(){
   const sw = $('atSw'); sw.className = 'sw' + (+setting('atOn',1) ? ' on' : '');
-  sw.onclick = () => { setSetting('atOn', +setting('atOn',1) ? 0 : 1); buildSwitch(); };
+  sw.onclick = () => { setSetting('atOn', +setting('atOn',1) ? 0 : 1); buildSwitch(); scheduleNtfy(); };
 }
 function calInfo(){
   const P = setting('params', null);
@@ -440,9 +451,9 @@ $('calSave').onclick = () => {
   }
   const b = bei(Date.now());
   try{ setSetting('params', solveParams(b.year, b.month, b.day, T)); }catch(e){ toast('Could not match, check the times'); return; }
-  $('calModal').classList.remove('show'); calInfo(); render(); toast('Times matched to your mosque ✓');
+  $('calModal').classList.remove('show'); calInfo(); render(); scheduleNtfy(); toast('Times matched to your mosque ✓');
 };
-$('calReset').onclick = () => { setSetting('params', null); calInfo(); render(); toast('Back to default times'); };
+$('calReset').onclick = () => { setSetting('params', null); calInfo(); render(); scheduleNtfy(); toast('Back to default times'); };
 
 /* ================= render ================= */
 function loadMyDone(){
@@ -557,7 +568,7 @@ async function removePerson(f){
 async function saveMine(){
   setSetting('done_'+todayKey, done);
   if(!me.id || !me.name) return;
-  try{ await fetch(FB+'/members/'+enc(me.id)+'.json', {method:'PUT', body:JSON.stringify({id:me.id, name:me.name, date:todayKey, done:done, ts:Date.now(), v:VERSION})}); }catch(e){}
+  try{ await fetch(FB+'/members/'+enc(me.id)+'.json', {method:'PUT', body:JSON.stringify({id:me.id, name:me.name, date:todayKey, done:done, ts:Date.now(), v:VERSION, topic:(+setting('ntfyOn',0) ? topic() : null)})}); }catch(e){}
 }
 function togglePrayed(k){
   done[k] = !done[k]; if(!done[k]) delete done[k];
@@ -592,6 +603,10 @@ async function remindFriend(f, k){
     const j = await r.json();
     sentRem[key] = now; delete sentState[key]; lastSig = ''; toast('Reminder sent to ' + f.name + ' 🔔'); render();
     if(j && j.name) watchDelivery(f, j.name, key);
+    if(f.topic){
+      const had = pickHadith(k);
+      ntfyPost({title:'🤝 ' + (me.name || 'A friend') + ' reminds you', message:'حان وقت صلاة ' + AR[k] + '\n' + had.t, priority:5, tags:['bell'], click:location.href.split('#')[0]}, f.topic);
+    }
   }catch(e){ toast('Could not send, check internet'); }
 }
 async function watchDelivery(f, id, key){
@@ -618,6 +633,90 @@ async function checkReminders(){
   }catch(e){}
 }
 
+/* ================= phone alerts (ntfy) ================= */
+const NTFY = 'https://ntfy.sh';
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function topic(){
+  let t = setting('topic', null);
+  if(!t){
+    const c = 'abcdefghijklmnopqrstuvwxyz0123456789', a = new Uint8Array(12);
+    (window.crypto || window.msCrypto).getRandomValues(a);
+    t = 'salat-' + Array.from(a).map(b => c[b % 36]).join('');
+    setSetting('topic', t);
+  }
+  return t;
+}
+async function ntfyPost(o, tp){
+  try{ await fetch(NTFY + '/', {method:'POST', mode:'no-cors', body:JSON.stringify(Object.assign({topic: tp || topic()}, o))}); return true; }
+  catch(e){ return false; }
+}
+function ntfyCancel(seq, tp){ try{ fetch(NTFY + '/' + (tp || topic()) + '/' + seq + '/delete', {mode:'no-cors'}).catch(()=>{}); }catch(e){} }
+let scheduling = false;
+async function scheduleNtfy(force){
+  if(!+setting('ntfyOn',0) || scheduling) return;
+  const now = Date.now(), bef = +setting('before',10), atOn = +setting('atOn',1);
+  const key = [dateKey(now), JSON.stringify(setting('params',null)), bef, atOn, VERSION].join('|');
+  if(!force && setting('ntfyKey','') === key && now - setting('ntfyAt',0) < 6*3600000) return;
+  scheduling = true;
+  const prev = setting('ntfyPrev', null);
+  try{
+    const tp = topic(); let n = 0;
+    for(let d = 0; d < 3; d++){
+      const dayMs = now + d*86400000, t = timesFor(dayMs), dk = dateKey(dayMs);
+      for(let i = 0; i < PRAYERS.length; i++){
+        const p = PRAYERS[i], at = t[p.k], delta = (at - now)/1000;
+        if(delta <= 20 || delta >= 71*3600) continue;
+        const seqA = 'p-' + dk + '-' + p.k, seqB = 'b-' + dk + '-' + p.k;
+        const nm = pname(p.k, at), arn = (p.k === 'dhuhr' && isFriday(at)) ? 'الجمعة' : AR[p.k];
+        const had = pickHadith(p.k, d*7 + i);
+        if(atOn){
+          await ntfyPost({sequence_id:seqA, title:'🕌 ' + nm + ' · ' + timeStr(at), message:'حان وقت صلاة ' + arn + '\n' + had.t, priority:5, tags:['mosque'], delay:Math.round(delta) + 's', click:location.href.split('#')[0]}, tp);
+        } else if(!prev || prev.atOn){ ntfyCancel(seqA, tp); }
+        if(bef > 0 && delta > bef*60 + 20){
+          await ntfyPost({sequence_id:seqB, title:'⏳ ' + nm + ' in ' + bef + ' min', message:'اقتربت صلاة ' + arn, priority:4, tags:['hourglass'], delay:Math.round(delta - bef*60) + 's', click:location.href.split('#')[0]}, tp);
+        } else if(bef === 0 && (!prev || prev.bef > 0)){ ntfyCancel(seqB, tp); }
+        n++; await sleep(150);
+      }
+    }
+    setSetting('ntfyKey', key); setSetting('ntfyAt', now); setSetting('ntfyCount', n); setSetting('ntfyPrev', {bef, atOn});
+  }catch(e){}
+  scheduling = false; buildNtfy();
+}
+function cancelAllNtfy(){
+  const now = Date.now(), tp = topic();
+  for(let d = 0; d < 3; d++){ const dk = dateKey(now + d*86400000); PRAYERS.forEach(p => { ntfyCancel('p-' + dk + '-' + p.k, tp); ntfyCancel('b-' + dk + '-' + p.k, tp); }); }
+}
+function buildNtfy(){
+  const box = $('ntfyBox'); if(!box) return;
+  const on = +setting('ntfyOn',0), tp = topic();
+  box.innerHTML = '';
+  const mk = (tag, cls, html) => { const e = document.createElement(tag); if(cls) e.className = cls; e.innerHTML = html; return e; };
+  if(!on){
+    box.appendChild(mk('div','', '<b>Get prayer alerts even when the screen is off.</b><div class="note" style="margin-top:6px">Phones freeze web pages when the screen is off, so this page alone can\'t ring then. These alerts are sent straight to your phone by a free app called ntfy.</div>'));
+    const st = mk('div','steps','');
+    st.appendChild(mk('div','step','<div class="num">1</div><div class="tx">Install the free <b>ntfy</b> app<div class="row2"><a class="btn ghost" href="https://play.google.com/store/apps/details?id=io.heckel.ntfy" target="_blank" rel="noopener">Android</a><a class="btn ghost" href="https://apps.apple.com/app/ntfy/id1625396347" target="_blank" rel="noopener">iPhone</a></div></div>'));
+    st.appendChild(mk('div','step','<div class="num">2</div><div class="tx">Subscribe to your private name<div class="row2"><a class="btn" href="ntfy://ntfy.sh/' + tp + '">Open in ntfy</a></div><small>If that button does nothing: in ntfy tap + and type<br><b style="color:var(--text);user-select:all">' + tp + '</b></small></div>'));
+    const s3 = mk('div','step','<div class="num">3</div><div class="tx">Turn on alerts<div class="row2"><button class="btn" id="ntfyOnBtn">Turn on &amp; send test</button></div></div>');
+    st.appendChild(s3); box.appendChild(st);
+    box.querySelector('#ntfyOnBtn').onclick = async () => {
+      setSetting('ntfyOn', 1); saveMine(); buildNtfy();
+      await ntfyPost({title:'✅ Salat alerts are on', message:'If you can read this on your phone, prayer alerts will reach you even with the screen off.', priority:5, tags:['white_check_mark']});
+      toast('Test alert sent. Check your phone.', 4500);
+      scheduleNtfy(true);
+    };
+  } else {
+    const n = +setting('ntfyCount',0);
+    box.appendChild(mk('div','', '<b style="color:var(--teal)">✓ Alerts on</b>' + (n ? ' · ' + n + ' prayer alerts scheduled' : '')));
+    box.appendChild(mk('div','note','They are scheduled ahead for about 3 days and refresh each time you open this page. Open it at least once every 2 days. Friends who press Remind will also reach you here.'));
+    const r = mk('div','row2','<button class="btn" id="ntTest">Send test alert</button><button class="btn ghost" id="ntRe">Reschedule</button><button class="btn ghost" id="ntOff">Turn off</button>');
+    box.appendChild(r);
+    box.appendChild(mk('div','note','Android: in the ntfy app settings you can pick the sound and allow it to override Do Not Disturb. iPhone: ntfy alerts follow the silent switch.'));
+    box.querySelector('#ntTest').onclick = async () => { await ntfyPost({title:'🔔 Test alert', message:'حان وقت الصلاة', priority:5, tags:['bell']}); toast('Test alert sent. Check your phone.', 4000); };
+    box.querySelector('#ntRe').onclick = () => { toast('Rescheduling…'); scheduleNtfy(true); };
+    box.querySelector('#ntOff').onclick = () => { cancelAllNtfy(); setSetting('ntfyOn', 0); setSetting('ntfyKey',''); saveMine(); buildNtfy(); toast('Phone alerts turned off'); };
+  }
+}
+
 /* ================= live delivery ================= */
 let es = null, esId = null;
 function listenReminds(){
@@ -631,7 +730,7 @@ function listenReminds(){
   }catch(e){}
 }
 let tickN = 0;
-function tickAll(){ tickN++; render(); checkTimes(); if(tickN % 4 === 0) checkReminders(); if(tickN % 8 === 0) pull(); }
+function tickAll(){ tickN++; if(tickN % 600 === 0) scheduleNtfy(); render(); checkTimes(); if(tickN % 4 === 0) checkReminders(); if(tickN % 8 === 0) pull(); }
 function startTicker(){
   try{
     const w = new Worker(URL.createObjectURL(new Blob(['setInterval(function(){postMessage(1)},1000)'], {type:'text/javascript'})));
@@ -701,7 +800,7 @@ function markPast(){
     if(t[p.k] - bef <= now) fired[todayKey + p.k + 'b'] = 1;
   });
 }
-document.addEventListener('visibilitychange', () => { if(!document.hidden){ checkTimes(); checkReminders(); } });
+document.addEventListener('visibilitychange', () => { if(!document.hidden){ checkTimes(); checkReminders(); scheduleNtfy(); } });
 
 /* ================= boot ================= */
 function askName(){ $('nameIn').value = me.name || ''; $('nameModal').classList.add('show'); setTimeout(()=>$('nameIn').focus(), 50); }
@@ -737,7 +836,7 @@ $('soundWarn').style.display = 'block';
 markPast();
 render();
 if(!me.name) askName(); else saveMine();
-pull(); checkReminders(); listenReminds();
+buildNtfy(); scheduleNtfy(); pull(); checkReminders(); listenReminds();
 if(!startTicker()) setInterval(tickAll, 1000);
 </script>
 </body>
