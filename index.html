@@ -185,7 +185,7 @@ a.btn.ghost{background:transparent;color:var(--text);border:1px solid var(--line
     </div>
     <div class="note">Open your mosque app (Masjidi), type today's 5 times here once, and the page matches your mosque from now on, every day.</div>
   </div>
-  <div class="note" style="text-align:center;margin-top:26px">v4</div>
+  <div class="note" style="text-align:center;margin-top:26px">v5</div>
 </div>
 
 <div class="modal" id="nameModal"><div class="box">
@@ -224,7 +224,11 @@ a.btn.ghost{background:transparent;color:var(--text);border:1px solid var(--line
 const $ = id => document.getElementById(id);
 const LAT = 33.5630, LNG = 35.3688, TZ = 'Asia/Beirut';
 const FB = "https://prayerr-3d380-default-rtdb.firebaseio.com";
-const VERSION = 4;
+const VERSION = 5;
+const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+let LN = null, ADH = null;
+if(NATIVE){ try{ LN = window.Capacitor.registerPlugin('LocalNotifications'); ADH = window.Capacitor.registerPlugin('AdhanChannel'); }catch(e){} }
+const APK_URL = 'https://github.com/lakkisr4-hub/salat/releases/latest/download/salat.apk';
 const PR = [
   {k:'fajr', n:'Fajr'}, {k:'sunrise', n:'Sunrise', skip:true}, {k:'dhuhr', n:'Dhuhr'},
   {k:'asr', n:'Asr'}, {k:'maghrib', n:'Maghrib'}, {k:'isha', n:'Isha'}
@@ -379,7 +383,7 @@ function playAdhan(maxSec){
   clearTimeout(ringTimer); if(maxSec) ringTimer = setTimeout(stopAll, maxSec*1000);
 }
 function startRing(){
-  stopAll(); playAdhan();
+  stopAll(); if(!NATIVE) playAdhan();
   try{ navigator.vibrate && navigator.vibrate([500,250,500,250,500,250,800]); }catch(e){}
 }
 
@@ -652,7 +656,40 @@ async function ntfyPost(o, tp){
 }
 function ntfyCancel(seq, tp){ try{ fetch(NTFY + '/' + (tp || topic()) + '/' + seq + '/delete', {mode:'no-cors'}).catch(()=>{}); }catch(e){} }
 let scheduling = false;
+async function scheduleNative(force){
+  if(!LN || scheduling) return;
+  const now = Date.now(), bef = +setting('before',10), atOn = +setting('atOn',1);
+  const key = ['n', dateKey(now), JSON.stringify(setting('params',null)), bef, atOn, VERSION].join('|');
+  if(!force && setting('natKey','') === key && now - setting('natAt',0) < 3*3600000) return;
+  scheduling = true;
+  try{
+    let perm = await LN.checkPermissions();
+    if(perm.display !== 'granted'){ perm = await LN.requestPermissions(); }
+    if(perm.display !== 'granted'){ toast('Allow notifications to get prayer alarms', 5000); scheduling = false; return; }
+    try{ await ADH.create(); }catch(e){}
+    try{ await LN.createChannel({id:'before', name:'Before prayer', importance:4, vibration:true, visibility:1}); }catch(e){}
+    try{ const ex = await LN.checkExactNotificationSetting(); if(ex.exact_alarm !== 'granted') await LN.changeExactNotificationSetting(); }catch(e){}
+    try{ const pend = await LN.getPending(); if(pend.notifications && pend.notifications.length) await LN.cancel({notifications: pend.notifications.map(n => ({id:n.id}))}); }catch(e){}
+    const list = [];
+    for(let d = 0; d < 7; d++){
+      const dayMs = now + d*86400000, t = timesFor(dayMs);
+      for(let i = 0; i < PRAYERS.length; i++){
+        const p = PRAYERS[i], at = t[p.k];
+        if(at <= now + 5000) continue;
+        const idBase = (Math.floor(at/86400000) % 100000)*100 + i*2;
+        const nm = pname(p.k, at), arn = (p.k === 'dhuhr' && isFriday(at)) ? 'الجمعة' : AR[p.k];
+        const had = pickHadith(p.k, d*7 + i);
+        if(atOn) list.push({id:idBase + 1, title:'🕌 ' + nm + ' · ' + timeStr(at), body:'حان وقت صلاة ' + arn, largeBody:'حان وقت صلاة ' + arn + '\n' + had.t, channelId:'adhan_alarm', schedule:{at:new Date(at), allowWhileIdle:true}, autoCancel:true});
+        if(bef > 0 && at - bef*60000 > now + 5000) list.push({id:idBase + 2, title:'⏳ ' + nm + ' in ' + bef + ' min', body:'اقتربت صلاة ' + arn, channelId:'before', schedule:{at:new Date(at - bef*60000), allowWhileIdle:true}, autoCancel:true});
+      }
+    }
+    if(list.length) await LN.schedule({notifications:list});
+    setSetting('natKey', key); setSetting('natAt', now); setSetting('ntfyCount', list.length);
+  }catch(e){ toast('Could not schedule alarms: ' + (e && e.message ? e.message : e), 6000); }
+  scheduling = false; buildNtfy();
+}
 async function scheduleNtfy(force){
+  if(NATIVE) return scheduleNative(force);
   if(!+setting('ntfyOn',0) || scheduling) return;
   const now = Date.now(), bef = +setting('before',10), atOn = +setting('atOn',1);
   const key = [dateKey(now), JSON.stringify(setting('params',null)), bef, atOn, VERSION].join('|');
@@ -691,6 +728,24 @@ function buildNtfy(){
   const on = +setting('ntfyOn',0), tp = topic();
   box.innerHTML = '';
   const mk = (tag, cls, html) => { const e = document.createElement(tag); if(cls) e.className = cls; e.innerHTML = html; return e; };
+  if(NATIVE){
+    const n = +setting('ntfyCount',0);
+    box.appendChild(mk('div','', '<b style="color:var(--teal)">✓ Phone alarms on</b>' + (n ? ' · ' + n + ' alarms scheduled' : '')));
+    box.appendChild(mk('div','note','Your adhan rings at prayer time, even with the screen off, even if this app is closed. Open the app about once a week to refresh the schedule. If a phone ever stays silent, set this app to “Unrestricted” in Battery settings.'));
+    box.appendChild(mk('div','row2','<button class="btn" id="ntTest10">Test alarm in 10 seconds</button><button class="btn ghost" id="ntRe">Reschedule</button>'));
+    box.querySelector('#ntTest10').onclick = async () => {
+      try{
+        await ADH.create();
+        await LN.schedule({notifications:[{id:2000000001, title:'🕌 Test adhan', body:'حان وقت الصلاة', largeBody:'حان وقت الصلاة', channelId:'adhan_alarm', schedule:{at:new Date(Date.now() + 10000), allowWhileIdle:true}}]});
+        toast('Lock your phone now. The adhan will ring in 10 seconds.', 6000);
+      }catch(e){ toast('Test failed: ' + (e && e.message ? e.message : e), 6000); }
+    };
+    box.querySelector('#ntRe').onclick = () => { toast('Rescheduling…'); scheduleNative(true); };
+    return;
+  }
+  if(/Android/i.test(navigator.userAgent)){
+    box.appendChild(mk('div','','<b>Android? Get the real app (free).</b><div class="note" style="margin-top:6px">The app schedules your adhan with the phone itself, so it rings with the screen off. After download, open the file and allow “install unknown apps” when asked.</div><div class="row2"><a class="btn" href="' + APK_URL + '">Download Android app</a></div><div style="height:14px"></div>'));
+  }
   if(!on){
     box.appendChild(mk('div','', '<b>Get prayer alerts even when the screen is off.</b><div class="note" style="margin-top:6px">Phones freeze web pages when the screen is off, so this page alone can\'t ring then. These alerts are sent straight to your phone by a free app called ntfy.</div>'));
     const st = mk('div','steps','');
@@ -765,12 +820,13 @@ function showRing(r){
   $('ringSnooze').style.display = r.kind === 'at' ? '' : 'none';
   $('ringStop').textContent = r.kind === 'before' ? 'OK' : 'Stop sound';
   $('ringModal').classList.add('show');
-  if(r.kind === 'before'){ stopAll(); playAdhan(12); } else startRing();
+  if(r.kind === 'before'){ stopAll(); if(!NATIVE) playAdhan(12); } else startRing();
   systemNotify(en, ar + ' · ' + sub);
   document.title = '🔔 ' + en;
 }
 function closeRing(){
-  stopAll(); $('ringModal').classList.remove('show'); document.title = 'Salat Together · Saida'; currentRing = null;
+  stopAll(); if(NATIVE && LN){ try{ LN.removeAllDeliveredNotifications().catch(()=>{}); }catch(e){} }
+  $('ringModal').classList.remove('show'); document.title = 'Salat Together · Saida'; currentRing = null;
   if(ringQueue.length) setTimeout(() => showRing(ringQueue.shift()), 400);
 }
 $('ringStop').onclick = closeRing;
@@ -832,7 +888,7 @@ buildPreview(); buildKeep(); buildSeg(); buildSwitch(); calInfo();
 $('vol').value = setting('vol', .8);
 $('vol').oninput = e => { setSetting('vol', +e.target.value); adhanEl.volume = +e.target.value; };
 todayKey = dateKey(Date.now()); done = setting('done_'+todayKey, {}) || {};
-$('soundWarn').style.display = 'block';
+$('soundWarn').style.display = NATIVE ? 'none' : 'block';
 markPast();
 render();
 if(!me.name) askName(); else saveMine();
